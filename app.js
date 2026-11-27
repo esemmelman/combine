@@ -1129,6 +1129,18 @@ function addPlannerRows(table, addDateCells, projectId = '') {
         name.classList.add(ganttColor(entry) + '-gantt-name');
       }
       name.title = entry.title;
+      if (collection === 'tasks') {
+        if (entry.date) {
+          // ISO date keys count calendar days even across daylight saving changes.
+          const days = (Date.parse(entry.date) - Date.parse(dateKey(new Date()))) / 86400000;
+          const count = Math.abs(days) + (Math.abs(days) === 1 ? ' day' : ' days');
+          const distance = count + (days < 0 ? ' ago' : ' out');
+          const date = format(parseDate(entry.date), { dateStyle: 'long' });
+          name.title += '\n' + date + ' (' + distance + ')';
+        } else {
+          name.title += '\nNo date scheduled';
+        }
+      }
       name.addEventListener('contextmenu', event => openItemMenu(event, entry, collection));
       draggable(name, entry, collection, child || collection === 'projects');
       const actions = element('div', 'gantt-name-actions');
