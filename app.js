@@ -1203,8 +1203,8 @@ function addPlannerRows(table, addDateCells, projectId = '') {
     row.firstElementChild.append(inlineTaskForm(formId, entry, collection, projectId));
     return row;
   }
-  const standalone = projectId ? [] : standaloneTasks();
-  for (const task of standalone.filter(task => task.date || (view === 'days' && task.inGantt))) {
+  const standalone = view === 'days' && !projectId ? standaloneTasks() : [];
+  for (const task of standalone.filter(task => task.date || task.inGantt)) {
     addRow(task, 'tasks');
     addDraft(task, 'tasks', null);
   }
@@ -1672,8 +1672,11 @@ byId('clear-import').onclick = () => {
 };
 
 plannerDropTarget(byId('standalone-panel'), (entry, collection) => {
-  if (collection !== 'tasks' || !standaloneTasks().includes(entry) || !(entry.date || (view === 'days' && entry.inGantt))) return;
-  commit([{ collection, id: entry.id, patch: { ...clearSchedule, inGantt: false } }]);
+  if (collection !== 'tasks') return;
+  const standalone = standaloneTasks().includes(entry);
+  const canMove = view === 'hours' ? !standalone || entry.date : standalone && (entry.date || entry.inGantt);
+  if (!canMove) return;
+  commit([{ collection, id: entry.id, patch: { ...clearSchedule, projectId: null, inGantt: false } }]);
   byId('notice').textContent = entry.title + ' moved to standalone tasks';
 });
 byId('toggle-standalone-panel').onclick = () => {
