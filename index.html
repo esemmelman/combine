@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Combine · Planner</title>
-  <link rel="stylesheet" href="style.css?v=70">
+  <link rel="stylesheet" href="style.css?v=71">
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
   <script defer src="dayflow-config.js"></script>
   <script defer src="planner-sync.js?v=9"></script>
-  <script defer src="app.js?v=76"></script>
+  <script defer src="app.js?v=77"></script>
 </head>
 <body>
   <div id="notice" class="sr-only" role="status"></div>
@@ -16,6 +16,7 @@
     <aside id="standalone-panel" aria-label="Standalone tasks" hidden>
       <form id="add-task" class="inline">
         <input name="title" aria-label="Task name" enterkeyhint="go" autofocus required maxlength="180">
+        <button id="dictate-task-name" type="button" aria-label="Dictate task name" aria-pressed="false" title="Dictate task name" hidden>🎙</button>
       </form>
       <div id="standalone-tasks"></div>
     </aside>

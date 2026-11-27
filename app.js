@@ -147,6 +147,7 @@ function capitalizeDictation(text, language) {
 function listenForName(formId) {
   const recognition = new SpeechRecognition();
   const status = byId('dictation-status');
+  const dictateButton = formId === 'add-task' ? byId('dictate-task-name') : null;
   let timer;
   let transcript = '';
   let ended = false;
@@ -163,6 +164,7 @@ function listenForName(formId) {
   function finish(message = '') {
     clearTimeout(timer);
     activeDictation = undefined;
+    dictateButton?.setAttribute('aria-pressed', 'false');
     status.textContent = message;
   }
 
@@ -180,6 +182,7 @@ function listenForName(formId) {
   }
 
   activeDictation = session;
+  dictateButton?.setAttribute('aria-pressed', 'true');
   recognition.lang = document.documentElement.lang;
   recognition.continuous = true;
   recognition.interimResults = true;
@@ -235,6 +238,13 @@ wireAdd(byId('add-task'), title => {
   commit([createItem('tasks', { title, projectId: null, date: '', time: '', inGantt: true })]);
   form.elements.title.focus();
 });
+const dictateTaskName = byId('dictate-task-name');
+dictateTaskName.hidden = !SpeechRecognition;
+dictateTaskName.onclick = () => {
+  const input = dictateTaskName.form.elements.title;
+  input.focus();
+  input.click();
+};
 wireAdd(byId('add-project'), title => {
   byId('add-project').reset();
   commit([createItem('projects', { title })]);
@@ -821,8 +831,9 @@ function standaloneTasks() {
 }
 
 function renderStandalonePanel() {
-  const tasks = standaloneTasks();
-  byId('standalone-tasks').replaceChildren(...tasks.filter(task => !task.date && (view === 'hours' || !task.inGantt)).map(task => {
+  const tasks = standaloneTasks().filter(task => !task.date && (view === 'hours' || !task.inGantt));
+  if (view === 'hours') tasks.sort((first, second) => first.title.localeCompare(second.title, undefined, { sensitivity: 'base' }));
+  byId('standalone-tasks').replaceChildren(...tasks.map(task => {
     const name = button(task.title, null, () => openEditor(task, 'tasks'), 'standalone-task');
     name.addEventListener('contextmenu', event => openItemMenu(event, task, 'tasks'));
     draggable(name, task);
