@@ -1136,7 +1136,7 @@ function addPlannerRows(table, addDateCells, projectId = '') {
           const date = parseDate(entry.date);
           const month = date.toLocaleDateString('en-US', { month: 'short' });
           const weekday = date.toLocaleDateString('en-US', { weekday: 'short' });
-          name.title = `${month}. ${pad(date.getDate())} ${weekday} - ${days} days`;
+          name.title = `${month}. ${date.getDate()} ${weekday} - ${days} days`;
         } else {
           name.title = 'No date scheduled';
         }
