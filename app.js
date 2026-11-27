@@ -231,6 +231,7 @@ function listenForName(formId) {
 wireAdd(byId('add-task'), title => {
   const form = byId('add-task');
   form.reset();
+  if (view === 'hours') standalonePanelOpen.hours = true;
   commit([createItem('tasks', { title, projectId: null, date: '', time: '', inGantt: true })]);
   form.elements.title.focus();
 });
@@ -1262,7 +1263,9 @@ function renderSchedule(key) {
   const layout = element('div', 'times-layout');
   const names = element('table', 'gantt times-names');
   names.setAttribute('aria-label', 'Column A, projects and tasks');
-  names.createTHead().insertRow().append(plannerNamesHeading());
+  const heading = plannerNamesHeading();
+  heading.append(byId('add-task'));
+  names.createTHead().insertRow().append(heading);
   const plannerRows = [];
   addPlannerRows(names, (row, entry, collection, draftFor) => plannerRows.push({ row, entry, collection, draftFor }));
   if (plannerFilter) {
@@ -1316,7 +1319,7 @@ function updateStandalonePanel() {
   const toggle = byId('toggle-standalone-panel');
   const open = standalonePanelOpen[view];
   panel.hidden = !open;
-  if (!open && activeDictation?.formId === 'add-task') activeDictation.cancel();
+  if (view === 'days' && !open && activeDictation?.formId === 'add-task') activeDictation.cancel();
   toggle.setAttribute('aria-expanded', String(open));
   toggle.setAttribute('aria-label', open ? 'Hide standalone tasks' : 'Show standalone tasks');
   toggle.textContent = view === 'hours' ? (open ? '⌄' : '›') : (open ? '‹' : '›');
@@ -1343,13 +1346,12 @@ function renderCalendar(resetScroll = false) {
   const dateNavigation = byId('date-navigation');
   const panelToggle = byId('toggle-standalone-panel');
   const focusedControl = document.activeElement;
-  const projectNavigation = byId('add-project').parentElement;
-  if (view === 'hours' && panelToggle.parentElement !== projectNavigation) projectNavigation.append(panelToggle);
+  const addTaskForm = byId('add-task');
+  const addProjectForm = byId('add-project');
+  const projectNavigation = addProjectForm.closest('.project-navigation');
+  if (view === 'hours' && panelToggle.parentElement !== addProjectForm.parentElement) addProjectForm.before(panelToggle);
   const navigationParent = view === 'days' ? calendarBody.parentElement : projectNavigation;
-  if (dateNavigation.parentElement !== navigationParent) {
-    if (view === 'days') navigationParent.append(dateNavigation);
-    else navigationParent.insertBefore(dateNavigation, panelToggle);
-  }
+  if (dateNavigation.parentElement !== navigationParent) navigationParent.append(dateNavigation);
   if (view === 'hours') {
     byId('calendar-title').textContent = format(selected, { dateStyle: 'full' });
     const content = renderSchedule(key);
@@ -1366,13 +1368,15 @@ function renderCalendar(resetScroll = false) {
       schedule.scrollLeft = scrollLeft;
     }
   } else {
+    if (addTaskForm.parentElement !== panel) panel.prepend(addTaskForm);
     const previousScroll = !resetScroll && ganttStart ? scrollLeft : undefined;
     ganttStart ??= selected;
     ganttColumnCount = renderGantt(ganttStart, today, previousScroll);
     calendarBody.querySelector('.gantt-scroll').scrollTop = scrollTop;
     ganttWidth = calendarBody.clientWidth;
   }
-  if (focusedControl === panelToggle || (view === 'days' && focusedControl === projectFilter)) {
+  if (focusedControl === panelToggle || (view === 'days' && focusedControl === projectFilter) ||
+      focusedControl === addTaskForm.elements.title) {
     focusedControl.focus({ preventScroll: true });
   }
 }
