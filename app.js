@@ -1133,12 +1133,12 @@ function addPlannerRows(table, addDateCells, projectId = '') {
         if (entry.date) {
           // ISO date keys count calendar days even across daylight saving changes.
           const days = (Date.parse(entry.date) - Date.parse(dateKey(new Date()))) / 86400000;
-          const count = Math.abs(days) + (Math.abs(days) === 1 ? ' day' : ' days');
-          const distance = count + (days < 0 ? ' ago' : ' out');
-          const date = format(parseDate(entry.date), { dateStyle: 'long' });
-          name.title += '\n' + date + ' (' + distance + ')';
+          const date = parseDate(entry.date);
+          const month = date.toLocaleDateString('en-US', { month: 'short' });
+          const weekday = date.toLocaleDateString('en-US', { weekday: 'short' });
+          name.title = `${month}. ${pad(date.getDate())} ${weekday} - ${days} days`;
         } else {
-          name.title += '\nNo date scheduled';
+          name.title = 'No date scheduled';
         }
       }
       name.addEventListener('contextmenu', event => openItemMenu(event, entry, collection));
