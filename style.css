@@ -31,7 +31,7 @@ main:not(:has(> #standalone-panel:not([hidden]))) { grid-template-columns: minma
 #standalone-panel { min-width: 0; overflow: auto; padding: var(--panel-top) .5rem .5rem; border-right: 1px solid var(--calendar-grid); background: #fff; font-size: .88rem; }
 #standalone-tasks:not(:empty) { margin-top: .4rem; }
 .calendar > #standalone-panel { flex: 0 0 auto; max-height: 33.333dvh; padding: .5rem .8rem; border: 0; border-bottom: 1px solid var(--calendar-grid); }
-.calendar #standalone-tasks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: .25rem .75rem; }
+.calendar #standalone-tasks { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, max-content); grid-auto-columns: min(100%, 19rem); column-gap: .75rem; }
 .standalone-task { display: block; width: 100%; padding: .25rem .35rem; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; white-space: normal; overflow-wrap: anywhere; cursor: grab; }
 #add-task input, #add-project input, .gantt-row-label input { border-color: #74798a; }
 #add-task input:invalid, #add-project input:invalid, .gantt-row-label input:invalid { background: #e3e5ed; }
