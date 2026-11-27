@@ -37,6 +37,7 @@ const device = readStorage(storageKey, { ...emptyPlanner(), backup: [] });
 let state = device;
 let selected = new Date();
 let view = 'days';
+const standalonePanelOpen = { days: false, hours: true };
 const ganttScale = byId('gantt-scale');
 let ganttWidth;
 let ganttStart;
@@ -713,7 +714,7 @@ function moveIntoNames(entry, collection) {
   const patch = { ...clearSchedule };
   if (standalone) patch.inGantt = true;
   commit([{ collection, id: entry.id, patch }]);
-  byId('notice').textContent = entry.title + ' moved to column A';
+  byId('notice').textContent = entry.title + (standalone && view === 'hours' ? ' moved to standalone tasks' : ' moved to column A');
 }
 
 function plannerEvent({ entry, collection, time }) {
@@ -820,7 +821,7 @@ function standaloneTasks() {
 
 function renderStandalonePanel() {
   const tasks = standaloneTasks();
-  byId('standalone-tasks').replaceChildren(...tasks.filter(task => !task.date && !task.inGantt).map(task => {
+  byId('standalone-tasks').replaceChildren(...tasks.filter(task => !task.date && (view === 'hours' || !task.inGantt)).map(task => {
     const name = button(task.title, null, () => openEditor(task, 'tasks'), 'standalone-task');
     name.addEventListener('contextmenu', event => openItemMenu(event, task, 'tasks'));
     draggable(name, task);
@@ -1191,7 +1192,7 @@ function addPlannerRows(table, addDateCells, projectId = '') {
     return row;
   }
   const standalone = projectId ? [] : standaloneTasks();
-  for (const task of standalone.filter(task => task.date || task.inGantt)) {
+  for (const task of standalone.filter(task => task.date || (view === 'days' && task.inGantt))) {
     addRow(task, 'tasks');
     addDraft(task, 'tasks', null);
   }
@@ -1224,7 +1225,7 @@ function addPlannerRows(table, addDateCells, projectId = '') {
     row.firstElementChild.prepend(toggle);
     updateDisclosure();
   }
-  if (plannerFilter === 'unassigned') {
+  if (view === 'days' && plannerFilter === 'unassigned') {
     for (const task of standalone.filter(task => !task.date && !task.inGantt)) {
       addRow(task, 'tasks');
       addDraft(task, 'tasks', null);
@@ -1310,7 +1311,22 @@ function renderSchedule(key) {
   return layout;
 }
 
+function updateStandalonePanel() {
+  const panel = byId('standalone-panel');
+  const toggle = byId('toggle-standalone-panel');
+  const open = standalonePanelOpen[view];
+  panel.hidden = !open;
+  if (!open && activeDictation?.formId === 'add-task') activeDictation.cancel();
+  toggle.setAttribute('aria-expanded', String(open));
+  toggle.setAttribute('aria-label', open ? 'Hide standalone tasks' : 'Show standalone tasks');
+  toggle.textContent = view === 'hours' ? (open ? '⌄' : '›') : (open ? '‹' : '›');
+}
+
 function renderCalendar(resetScroll = false) {
+  const panel = byId('standalone-panel');
+  const panelAnchor = view === 'hours' ? calendarBody.parentElement : calendarBody.closest('.calendar');
+  if (panel.nextElementSibling !== panelAnchor) panelAnchor.before(panel);
+  updateStandalonePanel();
   renderStandalonePanel();
   const now = new Date();
   const today = dateKey(now);
@@ -1641,18 +1657,13 @@ byId('clear-import').onclick = () => {
 };
 
 plannerDropTarget(byId('standalone-panel'), (entry, collection) => {
-  if (collection !== 'tasks' || !standaloneTasks().includes(entry) || !(entry.date || entry.inGantt)) return;
+  if (collection !== 'tasks' || !standaloneTasks().includes(entry) || !(entry.date || (view === 'days' && entry.inGantt))) return;
   commit([{ collection, id: entry.id, patch: { ...clearSchedule, inGantt: false } }]);
   byId('notice').textContent = entry.title + ' moved to standalone tasks';
 });
-byId('toggle-standalone-panel').onclick = event => {
-  const toggle = event.currentTarget;
-  const panel = byId('standalone-panel');
-  panel.hidden = !panel.hidden;
-  if (panel.hidden && activeDictation?.formId === 'add-task') activeDictation.cancel();
-  toggle.setAttribute('aria-expanded', String(!panel.hidden));
-  toggle.setAttribute('aria-label', panel.hidden ? 'Show standalone tasks' : 'Hide standalone tasks');
-  toggle.textContent = panel.hidden ? '›' : '‹';
+byId('toggle-standalone-panel').onclick = () => {
+  standalonePanelOpen[view] = !standalonePanelOpen[view];
+  updateStandalonePanel();
 };
 renderCalendar(true);
 new ResizeObserver(() => {
